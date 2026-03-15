@@ -1,0 +1,14 @@
+TOMORROW BIAS: Strongly Bullish
+
+--- REGIME STATS ---
+      Period  Mean_%chng  Std_%chng  Total_Vol  Pct_Gt_10
+0  4-Mar EOD   11.578000   3.412823  155084384  60.000000
+1  5-Mar PRE    1.252686   1.470357   16457355   0.254842
+2  5-Mar EOD   14.042000   4.361356   91863622  75.000000
+
+--- LONG TIMINGS ---
+       Symbol   Prob_A    Prob_B    Prob_C  Prob_D     Best_Entry       Best_Exit  Exp_Move  Final_Score     LTP  Close_Strength_pct
+0    ESSENTIA  0.52381  0.333333  0.142857     0.0  A (9:15-9:45)  B (9:45-11:00)     7.868    90.396761    1.46          100.000000
+1     LTFOODS  0.52381  0.333333  0.142857     0.0  A (9:15-9:45)  B (9:45-11:00)     6.768    86.673559  429.75           87.033122
+2      AAKASH  0.52381  0.333333  0.142857     0.0  A (9:15-9:45)  B (9:45-11:00)     7.984    86.448827   11.90          100.000000
+3  BALAJITELE  0.52381  0.333333  0.142857     0.0  A (9:15-9:45)  B (9:45-11:00)     6.012    63.817949  108.00           82.747604

@@ -368,8 +368,10 @@ def main() -> None:
     with st.sidebar:
         st.header("Controls")
         data_dir = st.text_input("Data Folder", value=".")
-        threshold = st.slider("Large Move Threshold (%)", min_value=3.0, max_value=15.0, value=8.0, step=0.5)
+        threshold = st.slider("Large Move Threshold (%)", min_value=3.0, max_value=15.0, value=6.0, step=0.5)
         min_prob = st.slider("Minimum Probability Filter", min_value=0.0, max_value=1.0, value=0.55, step=0.01)
+        min_qty = st.number_input("Min Pre-open Quantity", min_value=0, value=1000, step=500)
+        min_value = st.number_input("Min Traded Value (Crores)", min_value=0.0, value=0.05, step=0.05)
 
     try:
         raw = load_all_stock_data(data_dir)
@@ -395,6 +397,13 @@ def main() -> None:
 
     stats = market_statistics(latest, threshold=threshold)
     timing_plan = build_intraday_timing_plan(filtered_plan, stats)
+
+    movers_threshold = latest_scored[latest_scored["abs_move"] >= threshold].copy()
+    movers_liquid = movers_threshold[
+        (movers_threshold["Volume"].fillna(0) >= float(min_qty))
+        | (movers_threshold["Value_Cr"].fillna(0) >= float(min_value))
+    ].copy()
+    movers_liquid = movers_liquid.sort_values(["prob_large_move", "abs_move", "Volume"], ascending=False)
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total Stocks", f"{stats['total_stocks']}")
@@ -537,6 +546,60 @@ def main() -> None:
         "stock_group",
     ]
     st.dataframe(timing_plan[timing_cols], width="stretch", hide_index=True)
+
+    st.subheader(f"Pre-open Movers >= {threshold:.1f}% (Today)")
+    st.caption("Intraday setup shortlist from pre-open momentum filtered by liquidity. Use with strict risk control.")
+
+    if movers_liquid.empty:
+        st.info("No liquid stocks meet the current threshold and liquidity filters.")
+    else:
+        movers_liquid = create_trade_plan(movers_liquid)
+        movers_liquid = build_intraday_timing_plan(movers_liquid, stats)
+        movers_liquid["bias"] = np.where(
+            movers_liquid["pct_change"] >= 0,
+            "Long Bias",
+            "Short Bias",
+        )
+
+        preopen_cols = [
+            "Symbol",
+            "bias",
+            "Pct_Change_File",
+            "pct_change",
+            "Volume",
+            "Value_Cr",
+            "prob_large_move",
+            "intraday_signal",
+            "entry_time",
+            "sell_time",
+            "stop_loss_pct",
+            "target_pct",
+            "risk_reward",
+        ]
+        st.dataframe(
+            movers_liquid[preopen_cols].rename(
+                columns={
+                    "Pct_Change_File": "PreOpen %Chg",
+                    "pct_change": "Model %Chg",
+                    "prob_large_move": "ProbLargeMove",
+                    "Value_Cr": "ValueCr",
+                }
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+
+    st.subheader("Intraday Terminology Guide")
+    st.markdown(
+        """
+        - `ORB (Opening Range Breakout)`: Trade after price breaks first 15-minute range high/low.
+        - `Momentum Continuation`: Enter in trend direction after first pullback and volume support.
+        - `VWAP Reclaim/Reject`: Bullish if price reclaims VWAP and holds; bearish if it rejects VWAP repeatedly.
+        - `SL (Stop Loss)`: Exit level to cap risk if setup fails.
+        - `Target`: Planned profit booking level based on move strength and probability.
+        - `Square-off`: Close all intraday positions before market close.
+        """
+    )
 
     if feat["Date"].nunique() > 1:
         st.subheader("Market Regime Over Time")
